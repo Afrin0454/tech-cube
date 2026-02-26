@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TECH CUBE — Technical Event</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #050a12; --panel:  #0a1525; --border: #1a3a5c;
+    --accent:  #00e5ff; --accent2:#ff6b35; --accent3:#7fff00;
+    --text:    #e0f0ff; --dim:    #4a7a9b; --warn:   #ff3c3c;
+    --glow:    0 0 20px rgba(0,229,255,0.4); --radius: 12px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),
+                      linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);
+    background-size: 40px 40px; animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove { to { background-position: 40px 40px; } }
+  body::after {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.15) 2px,rgba(0,0,0,0.15) 4px);
+  }
+
+  /* ── Layout ── */
+  .app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 20px; }
+  header { text-align: center; padding: 30px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 30px; }
+  header h1 {
+    font-family: 'Orbitron', sans-serif; font-size: clamp(2.5rem,6vw,5rem); font-weight: 900;
+    letter-spacing: 0.3em; color: var(--accent);
+    text-shadow: var(--glow),0 0 60px rgba(0,229,255,0.3);
+    animation: pulseTitle 3s ease-in-out infinite;
+  }
+  @keyframes pulseTitle {
+    0%,100%{text-shadow:var(--glow),0 0 60px rgba(0,229,255,0.3);}
+    50%{text-shadow:0 0 30px rgba(0,229,255,0.8),0 0 80px rgba(0,229,255,0.4);}
+  }
+  header .subtitle { font-size:1rem; color:var(--dim); letter-spacing:0.4em; margin-top:8px; }
+  .main-grid { display:grid; grid-template-columns:1fr 480px; grid-template-rows:auto auto; gap:24px; }
+
+  /* ── Panel ── */
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:24px; position:relative; overflow:hidden; }
+  .panel::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:0.6; }
+  .panel-title { font-family:'Orbitron',sans-serif; font-size:0.75rem; letter-spacing:0.3em; color:var(--accent); text-transform:uppercase; margin-bottom:20px; display:flex; align-items:center; gap:10px; }
+  .panel-title::before { content:''; width:6px; height:6px; background:var(--accent); border-radius:50%; box-shadow:var(--glow); animation:blink 1.5s step-end infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+
+  /* ── Cube ── */
+  .cube-section { grid-column:1; grid-row:1; display:flex; flex-direction:column; align-items:center; gap:28px; padding:40px 24px; }
+  .cube-scene { width:200px; height:200px; perspective:600px; }
+  .cube { width:200px; height:200px; position:relative; transform-style:preserve-3d; transform:rotateX(-20deg) rotateY(30deg); }
+  .cube.rolling { animation:rollCube 1.8s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+  @keyframes rollCube {
+    0%  {transform:rotateX(-20deg) rotateY(30deg);}
+    25% {transform:rotateX(200deg) rotateY(320deg);}
+    50% {transform:rotateX(400deg) rotateY(700deg);}
+    75% {transform:rotateX(550deg) rotateY(960deg);}
+    100%{transform:var(--final-transform,rotateX(-20deg) rotateY(30deg));}
+  }
+  .face { position:absolute; width:200px; height:200px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:'Orbitron',sans-serif; font-size:0.85rem; font-weight:700; text-align:center; letter-spacing:0.05em; border:2px solid rgba(0,229,255,0.3); backface-visibility:visible; padding:16px; line-height:1.4; text-shadow:0 0 10px currentColor; }
+  .face .face-num { font-size:1.8rem; margin-bottom:8px; opacity:0.7; }
+  .face-front  { transform:translateZ(100px);               background:rgba(0,229,255,0.08); color:#00e5ff; }
+  .face-back   { transform:rotateY(180deg) translateZ(100px); background:rgba(255,107,53,0.08); color:#ff6b35; }
+  .face-right  { transform:rotateY(90deg) translateZ(100px);  background:rgba(127,255,0,0.08); color:#7fff00; }
+  .face-left   { transform:rotateY(-90deg) translateZ(100px); background:rgba(255,0,200,0.08); color:#ff00c8; }
+  .face-top    { transform:rotateX(90deg) translateZ(100px);  background:rgba(255,215,0,0.08); color:#ffd700; }
+  .face-bottom { transform:rotateX(-90deg) translateZ(100px); background:rgba(100,100,255,0.08);color:#6464ff; }
+
+  .roll-btn { font-family:'Orbitron',sans-serif; font-size:1.1rem; font-weight:700; letter-spacing:0.2em; color:var(--bg); background:var(--accent); border:none; padding:16px 48px; border-radius:6px; cursor:pointer; transition:all 0.2s; box-shadow:var(--glow),inset 0 1px 0 rgba(255,255,255,0.2); text-transform:uppercase; }
+  .roll-btn:hover:not(:disabled) { background:#33eeff; box-shadow:0 0 40px rgba(0,229,255,0.7); transform:translateY(-2px); }
+  .roll-btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+  .selected-category { font-family:'Orbitron',sans-serif; font-size:1.6rem; font-weight:900; letter-spacing:0.1em; text-align:center; min-height:48px; opacity:0; transition:opacity 0.5s; text-shadow:var(--glow); }
+  .selected-category.visible { opacity:1; }
+
+  /* ── Question Panel ── */
+  .question-panel { grid-column:1; grid-row:2; }
+  .q-counter { font-size:0.75rem; color:var(--dim); letter-spacing:0.2em; margin-bottom:12px; }
+  .question-box { font-size:1.25rem; line-height:1.7; color:var(--text); padding:20px; background:rgba(0,229,255,0.03); border:1px solid var(--border); border-radius:8px; margin-bottom:16px; transition:all 0.4s; }
+  .question-box.empty { color:var(--dim); font-size:1rem; }
+  .question-box.flash { animation:flashIn 0.4s ease-out; }
+  @keyframes flashIn { 0%{opacity:0;transform:translateY(8px);} 100%{opacity:1;transform:translateY(0);} }
+
+  /* ── MCQ Options ── */
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .option-btn {
+    font-family:'Share Tech Mono',monospace; font-size:0.95rem; text-align:left;
+    padding:14px 16px; border-radius:8px; border:1px solid var(--border);
+    background:rgba(255,255,255,0.02); color:var(--text);
+    cursor:pointer; transition:all 0.2s;
+    display:flex; gap:10px; align-items:flex-start; line-height:1.4;
+  }
+  .option-btn .opt-label { font-family:'Orbitron',sans-serif; font-size:0.75rem; font-weight:700; color:var(--accent); min-width:18px; padding-top:1px; flex-shrink:0; }
+  .option-btn:hover:not(:disabled) { border-color:var(--accent); background:rgba(0,229,255,0.07); transform:translateY(-1px); }
+  .option-btn.correct { border-color:var(--accent3); background:rgba(127,255,0,0.12); color:var(--accent3); box-shadow:0 0 16px rgba(127,255,0,0.3); }
+  .option-btn.correct .opt-label { color:var(--accent3); }
+  .option-btn.wrong   { border-color:var(--warn); background:rgba(255,60,60,0.1); color:var(--warn); }
+  .option-btn.wrong .opt-label   { color:var(--warn); }
+  .option-btn.dimmed  { opacity:0.3; }
+  .option-btn:disabled { cursor:default; transform:none; }
+
+  .answer-feedback { display:none; padding:10px 16px; border-radius:8px; font-family:'Orbitron',sans-serif; font-size:0.8rem; letter-spacing:0.08em; margin-bottom:14px; animation:flashIn 0.3s ease-out; }
+  .answer-feedback.correct-fb { display:block; background:rgba(127,255,0,0.1); border:1px solid var(--accent3); color:var(--accent3); }
+  .answer-feedback.wrong-fb   { display:block; background:rgba(255,60,60,0.1); border:1px solid var(--warn); color:var(--warn); }
+
+  /* ── Buttons ── */
+  .btn-row { display:flex; gap:12px; flex-wrap:wrap; }
+  .btn { font-family:'Orbitron',sans-serif; font-size:0.75rem; font-weight:700; letter-spacing:0.15em; padding:12px 24px; border-radius:6px; cursor:pointer; text-transform:uppercase; transition:all 0.2s; border:1px solid; }
+  .btn-secondary { background:transparent; color:var(--accent); border-color:var(--accent); }
+  .btn-secondary:hover:not(:disabled) { background:rgba(0,229,255,0.1); box-shadow:var(--glow); }
+  .btn-accent    { background:transparent; color:var(--accent2); border-color:var(--accent2); }
+  .btn-accent:hover:not(:disabled)    { background:rgba(255,107,53,0.1); box-shadow:0 0 20px rgba(255,107,53,0.4); }
+  .btn-danger    { background:transparent; color:var(--warn); border-color:var(--warn); }
+  .btn-danger:hover { background:rgba(255,60,60,0.1); box-shadow:0 0 20px rgba(255,60,60,0.4); }
+  .btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+  /* ── Right column ── */
+  .right-col { grid-column:2; grid-row:1/3; display:flex; flex-direction:column; gap:24px; }
+
+  /* ── Timer ── */
+  .timer-display { font-family:'Orbitron',sans-serif; font-size:5rem; font-weight:900; text-align:center; color:var(--accent3); text-shadow:0 0 30px rgba(127,255,0,0.5); letter-spacing:0.05em; line-height:1; margin:10px 0; transition:color 0.3s,text-shadow 0.3s; }
+  .timer-display.warn   { color:var(--accent2); text-shadow:0 0 30px rgba(255,107,53,0.6); animation:timerPulse 0.5s ease-in-out infinite; }
+  .timer-display.danger { color:var(--warn);    text-shadow:0 0 30px rgba(255,60,60,0.8);  animation:timerPulse 0.25s ease-in-out infinite; }
+  @keyframes timerPulse { 50%{transform:scale(1.05);} }
+  .timer-bar-track { height:8px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden; margin:12px 0; }
+  .timer-bar-fill  { height:100%; background:var(--accent3); border-radius:4px; width:100%; transition:width 1s linear,background 0.3s; }
+  .timer-bar-fill.warn   { background:var(--accent2); }
+  .timer-bar-fill.danger { background:var(--warn); }
+  .timer-controls { display:flex; gap:10px; margin-top:12px; }
+  .timer-input-row { display:flex; align-items:center; gap:10px; margin-top:12px; font-size:0.8rem; color:var(--dim); }
+  .timer-input-row input { width:60px; background:rgba(0,229,255,0.05); border:1px solid var(--border); border-radius:4px; color:var(--text); font-family:'Share Tech Mono',monospace; font-size:1rem; padding:6px 8px; text-align:center; }
+
+  /* ── Scoreboard ── */
+  .score-panel { flex:1; }
+  .add-team-row { display:flex; gap:8px; margin-bottom:16px; }
+  .add-team-row input { flex:1; background:rgba(0,229,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:'Share Tech Mono',monospace; font-size:0.95rem; padding:10px 14px; outline:none; transition:border-color 0.2s; }
+  .add-team-row input:focus { border-color:var(--accent); }
+  .add-team-row input::placeholder { color:var(--dim); }
+  .scoreboard { display:flex; flex-direction:column; gap:10px; }
+  .team-row { display:flex; align-items:center; gap:10px; background:rgba(0,229,255,0.03); border:1px solid var(--border); border-radius:8px; padding:10px 14px; transition:border-color 0.3s; animation:slideIn 0.3s ease-out; }
+  .team-row:hover { border-color:rgba(0,229,255,0.3); }
+  @keyframes slideIn { from{opacity:0;transform:translateX(20px);} to{opacity:1;transform:translateX(0);} }
+  .team-rank  { font-family:'Orbitron',sans-serif; font-size:0.7rem; color:var(--dim); width:24px; text-align:center; }
+  .team-name  { flex:1; font-size:0.95rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .team-score { font-family:'Orbitron',sans-serif; font-size:1.4rem; font-weight:700; color:var(--accent); min-width:40px; text-align:right; }
+  .score-btns { display:flex; gap:6px; }
+  .score-btn  { width:32px; height:32px; border-radius:6px; border:1px solid var(--border); background:transparent; color:var(--text); font-size:1.1rem; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; font-family:'Orbitron',sans-serif; font-weight:700; }
+  .score-btn.plus:hover  { background:rgba(127,255,0,0.15); border-color:var(--accent3); color:var(--accent3); }
+  .score-btn.minus:hover { background:rgba(255,60,60,0.15); border-color:var(--warn); color:var(--warn); }
+  .score-btn.del:hover   { background:rgba(255,60,60,0.1);  border-color:var(--warn); color:var(--warn); }
+  .team-row.leader { border-color:rgba(255,215,0,0.5); background:rgba(255,215,0,0.04); }
+  .team-row.leader .team-score { color:#ffd700; text-shadow:0 0 15px rgba(255,215,0,0.5); }
+  .no-teams { color:var(--dim); font-size:0.85rem; text-align:center; padding:20px; }
+
+  /* ── Toast ── */
+  .toast { position:fixed; top:30px; left:50%; transform:translateX(-50%) translateY(-80px); background:var(--panel); border:1px solid var(--accent); border-radius:8px; padding:14px 28px; font-family:'Orbitron',sans-serif; font-size:0.85rem; letter-spacing:0.1em; color:var(--accent); box-shadow:var(--glow); z-index:999; transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1); pointer-events:none; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:1000px) {
+    .main-grid { grid-template-columns:1fr; }
+    .right-col { grid-column:1; grid-row:3; flex-direction:row; flex-wrap:wrap; }
+    .right-col .panel { flex:1; min-width:280px; }
+    .options-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>⬡ TECH CUBE ⬡</h1>
+    <p class="subtitle">Technical Event — Knowledge Battle</p>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- Cube -->
+    <div class="panel cube-section">
+      <div class="panel-title">Roll to Select Category</div>
+      <div class="cube-scene">
+        <div class="cube" id="cube">
+          <div class="face face-front"><div class="face-num">①</div>Programming</div>
+          <div class="face face-back"><div class="face-num">②</div>DBMS</div>
+          <div class="face face-right"><div class="face-num">③</div>Operating<br>Systems</div>
+          <div class="face face-left"><div class="face-num">④</div>Networking</div>
+          <div class="face face-top"><div class="face-num">⑤</div>Cyber<br>Security</div>
+          <div class="face face-bottom"><div class="face-num">⑥</div>Aptitude</div>
+        </div>
+      </div>
+      <div class="selected-category" id="selectedCategory">— Roll the cube to begin —</div>
+      <button class="roll-btn" id="rollBtn" onclick="rollCube()">⟳ Roll Cube</button>
+    </div>
+
+    <!-- Question Panel -->
+    <div class="panel question-panel">
+      <div class="panel-title">Current Question</div>
+      <div class="q-counter" id="qCounter">— / —</div>
+
+      <div class="question-box empty" id="questionBox">
+        Roll the cube to get a category, then a question will appear here.
+      </div>
+
+      <!-- 4 MCQ option buttons, shown as 2×2 grid -->
+      <div class="options-grid" id="optionsGrid" style="display:none;">
+        <button class="option-btn" id="opt0" onclick="selectOption(0)" disabled>
+          <span class="opt-label">A</span><span class="opt-text"></span>
+        </button>
+        <button class="option-btn" id="opt1" onclick="selectOption(1)" disabled>
+          <span class="opt-label">B</span><span class="opt-text"></span>
+        </button>
+        <button class="option-btn" id="opt2" onclick="selectOption(2)" disabled>
+          <span class="opt-label">C</span><span class="opt-text"></span>
+        </button>
+        <button class="option-btn" id="opt3" onclick="selectOption(3)" disabled>
+          <span class="opt-label">D</span><span class="opt-text"></span>
+        </button>
+      </div>
+
+      <!-- Feedback banner (correct / wrong) -->
+      <div class="answer-feedback" id="answerFeedback"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="nextBtn"   onclick="nextQuestion()" disabled>▶ Next Question</button>
+        <button class="btn btn-accent"    id="revealBtn" onclick="revealAnswer()"  disabled>👁 Reveal Answer</button>
+        <button class="btn btn-danger"    onclick="resetGame()">⟳ Reset Game</button>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-col">
+
+      <div class="panel">
+        <div class="panel-title">Countdown Timer</div>
+        <div class="timer-display" id="timerDisplay">45</div>
+        <div class="timer-bar-track"><div class="timer-bar-fill" id="timerBar"></div></div>
+        <div class="timer-input-row">
+          <span>Set seconds:</span>
+          <input type="number" id="timerSecs" value="45" min="5" max="300">
+        </div>
+        <div class="timer-controls btn-row">
+          <button class="btn btn-secondary" onclick="startTimer()">▶ Start</button>
+          <button class="btn btn-secondary" onclick="pauseTimer()">⏸ Pause</button>
+          <button class="btn btn-secondary" onclick="resetTimer()">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="panel score-panel">
+        <div class="panel-title">Scoreboard</div>
+        <div class="add-team-row">
+          <input type="text" id="teamInput" placeholder="Enter team name…" maxlength="20">
+          <button class="btn btn-secondary" onclick="addTeam()">+ Add</button>
+        </div>
+        <div class="scoreboard" id="scoreboard">
+          <div class="no-teams" id="noTeams">No teams yet. Add a team above.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   TECH CUBE — JavaScript
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── MCQ Question Bank ─────────────────────────────────────
+   Each entry: { q: "question text", options: [A,B,C,D], answer: index(0-3) }
+   ─────────────────────────────────────────────────────────── */
+const QUESTIONS = {
+  "Programming": [
+    { q: "What is the time complexity of binary search on a sorted array?",
+      options: ["O(n)", "O(log n)", "O(n²)", "O(n log n)"], answer: 1 },
+    { q: "Which data structure uses LIFO (Last In, First Out) order?",
+      options: ["Queue", "Stack", "Linked List", "Tree"], answer: 1 },
+    { q: "What does OOP stand for?",
+      options: ["Object Oriented Programming", "Open Object Protocol", "Ordered Object Processing", "Object Output Program"], answer: 0 },
+    { q: "Which keyword is used to inherit a class in Java?",
+      options: ["implements", "inherits", "extends", "super"], answer: 2 },
+    { q: "What is the output of: print(type([])) in Python?",
+      options: ["<class 'tuple'>", "<class 'dict'>", "<class 'set'>", "<class 'list'>"], answer: 3 },
+    { q: "Which sorting algorithm has the best average-case time complexity?",
+      options: ["Bubble Sort", "Selection Sort", "Merge Sort", "Insertion Sort"], answer: 2 },
+    { q: "What does a compiler do?",
+      options: ["Executes code line by line", "Translates high-level code to machine code", "Manages memory", "Handles I/O operations"], answer: 1 }
+  ],
+  "DBMS": [
+    { q: "Which SQL command removes all rows from a table without logging individual deletions?",
+      options: ["DELETE", "DROP", "TRUNCATE", "REMOVE"], answer: 2 },
+    { q: "What does ACID stand for in database transactions?",
+      options: ["Atomicity, Consistency, Isolation, Durability", "Access, Control, Index, Data", "Atomicity, Clarity, Integrity, Durability", "Accuracy, Consistency, Isolation, Data"], answer: 0 },
+    { q: "Which normal form eliminates partial dependencies?",
+      options: ["1NF", "2NF", "3NF", "BCNF"], answer: 1 },
+    { q: "What type of JOIN returns only the matching rows from both tables?",
+      options: ["LEFT JOIN", "RIGHT JOIN", "FULL OUTER JOIN", "INNER JOIN"], answer: 3 },
+    { q: "Which key uniquely identifies each record in a table?",
+      options: ["Foreign Key", "Candidate Key", "Primary Key", "Alternate Key"], answer: 2 },
+    { q: "What does SELECT DISTINCT do?",
+      options: ["Selects all rows", "Returns only unique values", "Deletes duplicate rows", "Sorts results"], answer: 1 },
+    { q: "In an ER diagram, what shape represents an entity?",
+      options: ["Diamond", "Circle", "Rectangle", "Triangle"], answer: 2 }
+  ],
+  "Operating Systems": [
+    { q: "Which condition is NOT required for a deadlock to occur?",
+      options: ["Mutual Exclusion", "Hold and Wait", "Preemption", "Circular Wait"], answer: 2 },
+    { q: "What is the main difference between a process and a thread?",
+      options: ["Threads share memory; processes do not", "Processes are faster than threads", "Threads have their own memory space", "Processes share CPU; threads do not"], answer: 0 },
+    { q: "Which CPU scheduling algorithm can cause starvation?",
+      options: ["Round Robin", "FCFS", "Priority Scheduling", "SJF"], answer: 2 },
+    { q: "What is virtual memory?",
+      options: ["RAM installed on GPU", "Extra cache memory", "Disk space used as RAM", "Memory inside the CPU"], answer: 2 },
+    { q: "Which of the following is NOT a type of OS?",
+      options: ["Batch OS", "Time-Sharing OS", "Distributed OS", "Sequential OS"], answer: 3 },
+    { q: "A semaphore with value 0 or 1 is called a?",
+      options: ["Counting Semaphore", "Binary Semaphore", "Mutex Lock", "Monitor"], answer: 1 },
+    { q: "What does 'thrashing' mean in OS context?",
+      options: ["High CPU usage", "Excessive paging reducing performance", "Too many processes running", "Memory corruption"], answer: 1 }
+  ],
+  "Networking": [
+    { q: "Which protocol provides reliable, connection-oriented communication?",
+      options: ["UDP", "IP", "TCP", "ARP"], answer: 2 },
+    { q: "How many layers does the OSI model have?",
+      options: ["4", "5", "6", "7"], answer: 3 },
+    { q: "What is the default subnet mask for a Class C IP address?",
+      options: ["255.0.0.0", "255.255.0.0", "255.255.255.0", "255.255.255.255"], answer: 2 },
+    { q: "Which OSI layer is responsible for routing packets?",
+      options: ["Data Link Layer", "Transport Layer", "Network Layer", "Session Layer"], answer: 2 },
+    { q: "What does DNS stand for?",
+      options: ["Dynamic Network System", "Data Name Server", "Domain Name System", "Distributed Network Service"], answer: 2 },
+    { q: "Which device operates at the Data Link layer using MAC addresses?",
+      options: ["Router", "Hub", "Switch", "Repeater"], answer: 2 },
+    { q: "What is the purpose of the three-way handshake in TCP?",
+      options: ["Data encryption", "Error correction", "Establishing a connection", "Closing a connection"], answer: 2 }
+  ],
+  "Cybersecurity": [
+    { q: "Which encryption uses the same key for both encryption and decryption?",
+      options: ["Asymmetric Encryption", "Public Key Encryption", "Symmetric Encryption", "Hashing"], answer: 2 },
+    { q: "What type of attack injects malicious SQL into input fields?",
+      options: ["XSS Attack", "SQL Injection", "CSRF Attack", "Phishing"], answer: 1 },
+    { q: "What does CIA stand for in information security?",
+      options: ["Control, Integrity, Access", "Confidentiality, Integrity, Availability", "Cybersecurity, Intelligence, Authentication", "Confidentiality, Identity, Authorization"], answer: 1 },
+    { q: "What is a firewall primarily used for?",
+      options: ["Speeding up internet", "Monitoring CPU usage", "Filtering network traffic", "Encrypting data"], answer: 2 },
+    { q: "Which attack intercepts communication between two parties secretly?",
+      options: ["DoS Attack", "Phishing", "Man-in-the-Middle", "Ransomware"], answer: 2 },
+    { q: "What does 2FA stand for?",
+      options: ["Two-File Authentication", "Two-Factor Authentication", "Two-Form Access", "Two-Firewall Architecture"], answer: 1 },
+    { q: "Which of the following is an example of social engineering?",
+      options: ["SQL Injection", "Buffer Overflow", "Phishing Email", "DDoS Attack"], answer: 2 }
+  ],
+  "Aptitude": [
+    { q: "A train 150m long crosses a 250m platform in 20 seconds. Speed in km/h?",
+      options: ["60 km/h", "72 km/h", "80 km/h", "90 km/h"], answer: 1 },
+    { q: "If 6 men finish a job in 12 days, how many days will 9 men take?",
+      options: ["6 days", "8 days", "10 days", "18 days"], answer: 1 },
+    { q: "What is the next number in: 2, 6, 12, 20, 30, ___?",
+      options: ["40", "42", "44", "36"], answer: 1 },
+    { q: "A and B complete work in 10 and 15 days respectively. Together?",
+      options: ["5 days", "6 days", "7 days", "8 days"], answer: 1 },
+    { q: "Item costing ₹800 sold at 20% profit. Selling price?",
+      options: ["₹900", "₹920", "₹960", "₹980"], answer: 2 },
+    { q: "Find the odd one out: 2, 3, 5, 7, 11, 14, 17, 19",
+      options: ["3", "11", "14", "17"], answer: 2 },
+    { q: "If 40% of a number is 120, what is the number?",
+      options: ["200", "250", "300", "350"], answer: 2 }
+  ]
+};
+
+/* ── State ──────────────────────────────────────────────── */
+const CATEGORIES    = Object.keys(QUESTIONS);
+const OPT_LABELS    = ['A','B','C','D'];
+let currentCategory = null;
+let usedQuestions   = {};
+let currentQData    = null;
+let answerRevealed  = false;
+let teams           = [];
+let timerInterval   = null;
+let timerRemaining  = 45;
+let timerTotal      = 45;
+let timerRunning    = false;
+let isRolling       = false;
+
+const FACE_TRANSFORMS = {
+  "Programming":       "rotateX(-20deg) rotateY(30deg)",
+  "DBMS":              "rotateX(-20deg) rotateY(210deg)",
+  "Operating Systems": "rotateX(-20deg) rotateY(-60deg)",
+  "Networking":        "rotateX(-20deg) rotateY(120deg)",
+  "Cybersecurity":     "rotateX(-110deg) rotateY(30deg)",
+  "Aptitude":          "rotateX(70deg) rotateY(30deg)",
+};
+
+/* ── Roll Cube ──────────────────────────────────────────── */
+function rollCube() {
+  if (isRolling) return;
+  isRolling = true;
+  stopTimer();
+
+  const cube    = document.getElementById('cube');
+  const rollBtn = document.getElementById('rollBtn');
+  const catEl   = document.getElementById('selectedCategory');
+
+  rollBtn.disabled = true;
+  catEl.classList.remove('visible');
+
+  const cat    = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
+  const finalT = FACE_TRANSFORMS[cat];
+
+  cube.style.setProperty('--final-transform', finalT);
+  cube.classList.remove('rolling','result');
+  void cube.offsetWidth;
+  cube.classList.add('rolling');
+  playRollSound();
+
+  setTimeout(() => {
+    cube.classList.remove('rolling');
+    cube.style.transform = finalT;
+    cube.classList.add('result');
+    isRolling = false;
+    rollBtn.disabled = false;
+
+    currentCategory = cat;
+    catEl.textContent = cat.toUpperCase();
+    catEl.style.color = getCatColor(cat);
+    catEl.style.textShadow = `0 0 20px ${getCatColor(cat)}`;
+    catEl.classList.add('visible');
+
+    loadQuestion(cat);
+    showToast(`Category: ${cat}`);
+  }, 1900);
+}
+
+/* ── Category color map ─────────────────────────────────── */
+function getCatColor(cat) {
+  return {"Programming":"#00e5ff","DBMS":"#ff6b35","Operating Systems":"#7fff00",
+          "Networking":"#ff00c8","Cybersecurity":"#ffd700","Aptitude":"#6464ff"}[cat]||"#00e5ff";
+}
+
+/* ── Load a question ────────────────────────────────────── */
+function loadQuestion(cat) {
+  if (!usedQuestions[cat]) usedQuestions[cat] = [];
+
+  const pool      = QUESTIONS[cat];
+  let   available = pool.map((_,i)=>i).filter(i => !usedQuestions[cat].includes(i));
+
+  if (available.length === 0) {
+    usedQuestions[cat] = [];
+    available = pool.map((_,i)=>i);
+    showToast("All questions used — reshuffling!");
+  }
+
+  const idx      = available[Math.floor(Math.random() * available.length)];
+  usedQuestions[cat].push(idx);
+  currentQData   = pool[idx];
+  answerRevealed = false;
+
+  /* question text */
+  const qBox = document.getElementById('questionBox');
+  qBox.classList.remove('empty','flash');
+  void qBox.offsetWidth;
+  qBox.classList.add('flash');
+  qBox.textContent = currentQData.q;
+  qBox.style.borderColor = getCatColor(cat) + '55';
+
+  /* options */
+  const grid = document.getElementById('optionsGrid');
+  grid.style.display = 'grid';
+
+  currentQData.options.forEach((opt, i) => {
+    const btn = document.getElementById('opt' + i);
+    btn.querySelector('.opt-text').textContent = opt;
+    btn.className = 'option-btn';   // reset all state classes
+    btn.disabled  = false;          // enable for clicking
+  });
+
+  /* clear feedback */
+  const fb = document.getElementById('answerFeedback');
+  fb.className = 'answer-feedback';
+  fb.textContent = '';
+
+  /* counter & action buttons */
+  document.getElementById('qCounter').textContent =
+    `Q ${usedQuestions[cat].length} of ${pool.length}  |  ${cat}`;
+  document.getElementById('nextBtn').disabled   = false;
+  document.getElementById('revealBtn').disabled = false;
+
+  /* Reset timer — DO NOT auto-start */
+  resetTimer();
+}
+
+/* ── Option clicked by team ─────────────────────────────── */
+function selectOption(chosen) {
+  if (answerRevealed) return;
+  answerRevealed = true;
+
+  const correct = currentQData.answer;
+  const fb      = document.getElementById('answerFeedback');
+
+  for (let i = 0; i < 4; i++) {
+    const btn = document.getElementById('opt' + i);
+    btn.disabled = true;
+    if (i === correct)      btn.classList.add('correct');
+    else if (i === chosen)  btn.classList.add('wrong');
+    else                    btn.classList.add('dimmed');
+  }
+
+  if (chosen === correct) {
+    fb.className   = 'answer-feedback correct-fb';
+    fb.textContent = '✔  Correct!';
+  } else {
+    fb.className   = 'answer-feedback wrong-fb';
+    fb.textContent = `✘  Wrong!  Correct: ${OPT_LABELS[correct]}.  ${currentQData.options[correct]}`;
+  }
+
+  document.getElementById('revealBtn').disabled = true;
+}
+
+/* ── Reveal answer without selection ────────────────────── */
+function revealAnswer() {
+  if (answerRevealed) return;
+  answerRevealed = true;
+
+  const correct = currentQData.answer;
+  const fb      = document.getElementById('answerFeedback');
+
+  for (let i = 0; i < 4; i++) {
+    const btn = document.getElementById('opt' + i);
+    btn.disabled = true;
+    if (i === correct) btn.classList.add('correct');
+    else               btn.classList.add('dimmed');
+  }
+
+  fb.className   = 'answer-feedback correct-fb';
+  fb.textContent = `✔  Answer: ${OPT_LABELS[correct]}.  ${currentQData.options[correct]}`;
+  document.getElementById('revealBtn').disabled = true;
+}
+
+/* ── Next question ──────────────────────────────────────── */
+function nextQuestion() {
+  if (!currentCategory) return;
+  loadQuestion(currentCategory);
+}
+
+/* ── Reset game ─────────────────────────────────────────── */
+function resetGame() {
+  if (!confirm("Reset the entire game? This will clear questions and stop the timer.")) return;
+
+  usedQuestions = {}; currentCategory = null; currentQData = null; answerRevealed = false;
+
+  const cube = document.getElementById('cube');
+  cube.style.transform = 'rotateX(-20deg) rotateY(30deg)';
+  cube.classList.remove('result');
+
+  const catEl = document.getElementById('selectedCategory');
+  catEl.textContent = '— Roll the cube to begin —';
+  catEl.style.color = ''; catEl.style.textShadow = '';
+  catEl.classList.remove('visible');
+
+  const qBox = document.getElementById('questionBox');
+  qBox.classList.add('empty'); qBox.style.borderColor = '';
+  qBox.textContent = 'Roll the cube to get a category, then a question will appear here.';
+
+  document.getElementById('optionsGrid').style.display = 'none';
+  const fb = document.getElementById('answerFeedback');
+  fb.className = 'answer-feedback'; fb.textContent = '';
+
+  document.getElementById('qCounter').textContent   = '— / —';
+  document.getElementById('nextBtn').disabled       = true;
+  document.getElementById('revealBtn').disabled     = true;
+
+  stopTimer(); resetTimer();
+  showToast("Game Reset!");
+}
+
+/* ── Timer ──────────────────────────────────────────────── */
+function getTimerSecs() {
+  const v = parseInt(document.getElementById('timerSecs').value);
+  return isNaN(v)||v<5 ? 45 : Math.min(v,300);
+}
+function updateTimerUI() {
+  const disp = document.getElementById('timerDisplay');
+  const bar  = document.getElementById('timerBar');
+  disp.textContent = timerRemaining;
+  bar.style.width  = (timerRemaining / timerTotal * 100) + '%';
+  disp.classList.remove('warn','danger');
+  bar.classList.remove('warn','danger');
+  if      (timerRemaining <= 10) { disp.classList.add('danger'); bar.classList.add('danger'); }
+  else if (timerRemaining <= 15) { disp.classList.add('warn');   bar.classList.add('warn'); }
+}
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    updateTimerUI();
+    if (timerRemaining <= 0) { stopTimer(); playBeepSound(); showToast("⏱ Time's Up!"); }
+  }, 1000);
+}
+function pauseTimer() { if (timerRunning) stopTimer(); }
+function stopTimer()  { timerRunning = false; clearInterval(timerInterval); }
+function resetTimer() { stopTimer(); timerTotal = timerRemaining = getTimerSecs(); updateTimerUI(); }
+
+/* ── Scoreboard ─────────────────────────────────────────── */
+function addTeam() {
+  const input = document.getElementById('teamInput');
+  const name  = input.value.trim();
+  if (!name) return;
+  if (teams.find(t => t.name.toLowerCase() === name.toLowerCase())) { showToast("Team already exists!"); return; }
+  teams.push({ name, score: 0 });
+  input.value = '';
+  renderScoreboard();
+}
+function changeScore(idx, delta) { teams[idx].score = Math.max(0, teams[idx].score + delta); renderScoreboard(); }
+function removeTeam(idx)         { teams.splice(idx,1); renderScoreboard(); }
+
+function renderScoreboard() {
+  const sb     = document.getElementById('scoreboard');
+  const noTeam = document.getElementById('noTeams');
+
+  /* remove all children except the placeholder */
+  Array.from(sb.children).forEach(c => { if (c.id !== 'noTeams') sb.removeChild(c); });
+
+  if (teams.length === 0) { noTeam.style.display = 'block'; return; }
+  noTeam.style.display = 'none';
+
+  const sorted = teams.map((t,i)=>({...t,origIdx:i})).sort((a,b)=>b.score-a.score);
+  sorted.forEach((team, rank) => {
+    const row = document.createElement('div');
+    row.className = 'team-row' + (rank===0 && team.score>0 ? ' leader' : '');
+    row.innerHTML = `
+      <span class="team-rank">#${rank+1}</span>
+      <span class="team-name">${escapeHtml(team.name)}</span>
+      <span class="team-score">${team.score}</span>
+      <div class="score-btns">
+        <button class="score-btn plus"  onclick="changeScore(${team.origIdx}, 1)">+</button>
+        <button class="score-btn minus" onclick="changeScore(${team.origIdx},-1)">−</button>
+        <button class="score-btn del"   onclick="removeTeam(${team.origIdx})">✕</button>
+      </div>`;
+    sb.appendChild(row);
+  });
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(s));
+  return d.innerHTML;
+}
+
+/* ── Toast ──────────────────────────────────────────────── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ── Audio (Web Audio API — no files needed) ────────────── */
+let audioCtx = null;
+function getACtx() { if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function playRollSound() {
+  try {
+    const ctx = getACtx();
+    for (let i=0;i<6;i++) setTimeout(()=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.type='square'; o.frequency.setValueAtTime(200+Math.random()*400,ctx.currentTime);
+      g.gain.setValueAtTime(0.08,ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.15);
+      o.start();o.stop(ctx.currentTime+0.15);
+    },i*280);
+  } catch(e){}
+}
+function playBeepSound() {
+  try {
+    const ctx = getACtx();
+    [880,440,880].forEach((freq,i)=>setTimeout(()=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.type='sine';o.frequency.value=freq;
+      g.gain.setValueAtTime(0.2,ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.3);
+      o.start();o.stop(ctx.currentTime+0.3);
+    },i*180));
+  } catch(e){}
+}
+
+/* ── Init ───────────────────────────────────────────────── */
+updateTimerUI();
+renderScoreboard();
+document.getElementById('teamInput').addEventListener('keydown', e => { if(e.key==='Enter') addTeam(); });
+document.getElementById('timerSecs').addEventListener('change', resetTimer);
+</script>
+</body>
+</html>
